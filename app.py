@@ -372,17 +372,17 @@ def preview_event(slug):
                            preview_view='opening' if request.args.get('view') == 'opening' else None)
 
 
-@app.route('/admin/<slug>/upload', methods=['POST'])
-@admin_required
-def upload_image(slug):
-    if not get_event_config(slug):
-        return jsonify(error='Event not found'), 404
+def store_uploaded_image(slug):
+    """Validate, strip metadata, re-encode to WebP, and store an event image."""
+    event = get_event_config(slug)
+    if not event or event.get('slug') != slug:
+        return dict(error='Event not found'), 404
     uploaded = request.files.get('image')
     if not uploaded:
-        return jsonify(error='Choose an image first.'), 400
+        return dict(error='Choose an image first.'), 400
     raw = uploaded.read(8 * 1024 * 1024 + 1)
     if len(raw) > 8 * 1024 * 1024:
-        return jsonify(error='Choose an image smaller than 8 MB.'), 413
+        return dict(error='Choose an image smaller than 8 MB.'), 413
     try:
         # Restrict decoder dispatch before any unsupported format can parse input.
         with Image.open(BytesIO(raw), formats=('JPEG', 'PNG', 'WEBP')) as original:
@@ -401,9 +401,16 @@ def upload_image(slug):
                 output.write(buffer.getvalue())
                 output.flush()
                 os.fsync(output.fileno())
-        return jsonify(success=True, url=url_for('media', name=name))
+        return dict(success=True, url=url_for('media', name=name)), 200
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
-        return jsonify(error='Choose a valid JPEG, PNG, or WebP image under 24 megapixels.'), 400
+        return dict(error='Choose a valid JPEG, PNG, or WebP image under 24 megapixels.'), 400
+
+
+@app.route('/admin/<slug>/upload', methods=['POST'])
+@admin_required
+def upload_image(slug):
+    body, status = store_uploaded_image(slug)
+    return jsonify(body), status
 
 
 @app.route('/media/<name>')
@@ -501,7 +508,9 @@ def too_large(error):
 
 
 from mobile_api import register_mobile_api
+from agent_api import register_agent_api
 register_mobile_api(app, globals())
+register_agent_api(app, globals())
 
 
 if __name__ == '__main__':

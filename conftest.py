@@ -18,6 +18,7 @@ os.environ['RSVP_SECRET_KEY'] = 'test-only-secret-key'
 os.environ['RSVP_PUBLIC_URL'] = 'http://localhost:5000'
 os.environ['RSVP_WEBAUTHN_RP_ID'] = 'localhost'
 os.environ['RSVP_WEBAUTHN_ORIGIN'] = 'http://localhost:5000'
+os.environ['DFW_API_TOKENS_FILE'] = os.path.join(_session_data.name, 'dfw-api-tokens.json')
 
 
 @pytest.fixture
@@ -36,6 +37,7 @@ def _isolate_event_config(tmp_path, monkeypatch):
     monkeypatch.setenv('RSVP_DATA_DIR', str(root))
     monkeypatch.setenv('RSVP_TEST_DATA_ROOT', str(tmp_path))
     monkeypatch.setenv('RSVP_ENV', 'test')
+    monkeypatch.setenv('DFW_API_TOKENS_FILE', str(tmp_path / 'dfw-api-tokens.json'))
     events_dir = root / 'events'
     events_dir.mkdir()
     saved_events = deepcopy(_instance._events)

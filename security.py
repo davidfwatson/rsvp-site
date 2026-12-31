@@ -63,6 +63,9 @@ def init_security(app):
 
     @app.before_request
     def protect_forms():
+        # Bearer-token agent endpoints never read or rely on session cookies.
+        if request.path.startswith('/agent/'):
+            return None
         if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and app.config['CSRF_ENABLED']:
             expected = session.get('_csrf_token', '')
             supplied = request.headers.get('X-CSRF-Token') or request.form.get('csrf_token', '')

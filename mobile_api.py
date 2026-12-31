@@ -238,7 +238,8 @@ def register_mobile_api(app, services):
     @bp.route('/events/<slug>/upload', methods=['POST'])
     @admin_required
     def upload(slug):
-        return services['upload_image'](slug)
+        body, status = services['store_uploaded_image'](slug)
+        return jsonify(body), status
 
     @bp.route('/events/<slug>/export')
     @admin_required
@@ -314,7 +315,7 @@ def register_mobile_api(app, services):
         app_id = current_app.config['APPLE_TEAM_ID'] + '.com.davidfwatson.partymail'
         return jsonify(webcredentials=dict(apps=[app_id]),
                        applinks=dict(apps=[], details=[dict(appID=app_id, paths=[
-                           'NOT /api/*', 'NOT /.well-known/*', 'NOT /media/*', 'NOT /static/*',
+                           'NOT /api/*', 'NOT /agent/*', 'NOT /.well-known/*', 'NOT /media/*', 'NOT /static/*',
                            'NOT /*/calendar/*', 'NOT /*/thank-you',
                            '/admin/signin/*', '/admin/invite/*', 'NOT /admin*',
                            'NOT /privacy', 'NOT /terms', 'NOT /healthz', '/*',
